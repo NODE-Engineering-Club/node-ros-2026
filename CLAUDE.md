@@ -61,6 +61,14 @@ file writer, the diagnostics checks, the stream-rate policy. The
 `src/<pkg>/<pkg>/*_node.py` files are adapters — subscribe, convert, call core,
 publish.
 
+**`omniscan_bridge` is the exception in language, not in shape.** Its node is
+C++ (`src/omniscan_bridge_node.cpp`) over a ROS-free C++ core
+(`src/core/`, `include/omniscan_bridge/core/`) that never includes `rclcpp`,
+tested with gtest under `colcon test`. Its Python `core/` is still in the tree
+because `mission_recorder`, `asket_sim`, `gui_backend` and `system_test` import
+it. The two copies must agree, and the C++ tests pin the frame bytes and the
+mounting fingerprint to what the Python produces — see that package's README.
+
 Why: no hardware exists yet, ROS is not installed on every dev machine, and
 Auxence wants to read this code rather than treat it as a black box. It also
 means `pytest` at the repo root runs the entire test suite with zero ROS

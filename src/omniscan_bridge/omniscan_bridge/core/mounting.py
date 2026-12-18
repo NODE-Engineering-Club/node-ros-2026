@@ -419,8 +419,11 @@ def _one_line(exc: Exception) -> str:
 def mounting_state_from_keyvalues(kv: dict) -> dict | None:
     """Rebuild the mounting state from the node's diagnostic key/values.
 
-    The inverse of what ``omniscan_bridge_node._diagnostics`` writes, and it
-    lives beside it so the two cannot drift. It has two consumers now — the
+    The inverse of what ``OmniscanBridge::diagnostics`` in
+    ``src/omniscan_bridge_node.cpp`` writes. The node is C++ now; the key names
+    and value formats are pinned there to what this function reads, and
+    ``test/cpp/test_mounting.cpp`` checks that the C++ fingerprint and geometry
+    text are byte-for-byte what this module produces. It has two consumers now — the
     pre-flight, which asks whether anybody measured the hull, and the GUI
     backend, which waits for the geometry digest before saying a setup change
     took effect — and a second hand-written parser would be a reload that

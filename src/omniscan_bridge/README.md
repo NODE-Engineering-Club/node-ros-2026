@@ -4,6 +4,41 @@ Cerulean Omniscan 3D → ROS 2. Speaks the Ping Protocol over Ethernet
 (port 62312), publishes vessel-frame points and a health topic that tells you
 what the sonar is actually doing.
 
+## Two languages, for now
+
+**The node is C++** (`src/omniscan_bridge_node.cpp`), over a ROS-free C++
+core in `src/core/` and `include/omniscan_bridge/core/`. It replaced the Python
+node under the same executable name, with the same parameters, topics,
+services and diagnostic keys, so nothing that launches or reads it changed.
+
+**The Python `omniscan_bridge/core/` stays**, because four packages still
+import it: `mission_recorder` (the `.svlog` merge), `asket_sim` (the fake
+sonar's encoder), `gui_backend` (the Setup page) and `system_test` (the
+mounting check). It goes when they no longer need it.
+
+Until then there are two implementations of the codec and the mounting
+loader, and they must agree. Two things hold them together:
+
+* `test/cpp/test_ping_protocol.cpp` compares the C++ encoder's output with
+  frames produced by the Python encoder, byte for byte.
+* `test/cpp/test_mounting.cpp` pins the C++ **geometry fingerprint** and
+  geometry text to what `core/mounting.py` produces. This one matters most:
+  the Setup page predicts the digest in Python and waits for this node to
+  report the same one, so a one-character difference would be a reload that
+  never confirms.
+
+Change a layout or the fingerprint on one side, change it on the other, and
+regenerate the expected values from the Python.
+
+| | C++ (the node) | Python (its importers) |
+|---|---|---|
+| codec | `src/core/ping_protocol.cpp` | `core/ping_protocol.py` |
+| framing, loss accounting | `src/core/parser.cpp` | `core/parser.py` |
+| sensor → vessel frame | `src/core/geometry.cpp` | `core/geometry.py` |
+| health maths | `src/core/status.cpp` | `core/status.py` |
+| mounting + setup overlay | `src/core/mounting.cpp` | `core/mounting.py` |
+| sockets | `src/core/transport.cpp` | `core/transport.py` (unused by any node now) |
+
 The unit is the **AIO variant**: beamforming happens inside the sonar's own
 Pi 5, so the Jetson receives processed data. One unit, so **one side only** —
 which is why coverage gaps are easy to leave and hard to notice.
@@ -13,7 +48,7 @@ which is why coverage gaps are easy to leave and hard to notice.
 | Topic | Type | Rate |
 |---|---|---|
 | `/sonar/points` | `sensor_msgs/PointCloud2` | up to 20 Hz, vessel frame, **not georeferenced** |
-| `/sonar/status` | `asket_interfaces/SonarStatus` | 1 Hz |
+| `/sonar/status` | `asket_interfaces/SonarStatus` | 1 Hz — `gain_setting` **255 means auto gain**: the field is a `uint8` and cannot carry -1 |
 | `/sonar/attitude` | `sensor_msgs/Imu` | as received |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray` | 1 Hz |
 
@@ -170,7 +205,14 @@ nobody notices in time.
 
 ## Testing in sim
 
-No sonar, no socket, no ROS:
+The C++ core, no sonar and no socket (the transport tests use loopback):
+
+```bash
+colcon build --packages-select omniscan_bridge
+colcon test --packages-select omniscan_bridge && colcon test-result --verbose
+```
+
+The Python core, no ROS:
 
 ```bash
 pytest src/omniscan_bridge

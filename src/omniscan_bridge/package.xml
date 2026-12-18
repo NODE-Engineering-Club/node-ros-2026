@@ -2,23 +2,32 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>omniscan_bridge</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <description>Cerulean Ping Protocol bridge for the Omniscan 3D.</description>
   <maintainer email="node@example.org">NODE Engineering Club</maintainer>
   <license>MIT</license>
 
-  <depend>rclpy</depend>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <!-- The C++ node. -->
+  <depend>rclcpp</depend>
   <depend>asket_interfaces</depend>
-  <depend>asket_common</depend>
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
   <depend>diagnostic_msgs</depend>
+  <depend>yaml_cpp_vendor</depend>
 
-  <test_depend>ament_copyright</test_depend>
-  <test_depend>ament_flake8</test_depend>
+  <!-- The Python core, still imported by mission_recorder, asket_sim,
+       gui_backend and system_test. -->
+  <exec_depend>asket_common</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>
-    <build_type>ament_python</build_type>
+    <build_type>ament_cmake</build_type>
   </export>
 </package>
